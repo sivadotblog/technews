@@ -1,1 +1,85 @@
-placeholder
+<!DOCTYPE html><html lang="en" data-astro-cid-lcdefpme><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TLDR Archive Search</title><style>:root{color-scheme:light dark;--fg:#1a1a2e;--bg:#fafafa;--muted:#6b7280;--border:#e5e7eb;--accent:#4f46e5;--card:#fff}@media (prefers-color-scheme:dark){:root{--fg:#e5e7eb;--bg:#111318;--muted:#9ca3af;--border:#2a2d35;--accent:#818cf8;--card:#1a1d24}}[data-astro-cid-lcdefpme]{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}main[data-astro-cid-lcdefpme]{max-width:720px;margin:0 auto;padding:3rem 1.25rem 4rem}h1[data-astro-cid-lcdefpme]{margin:0 0 .35rem;font-size:1.5rem;font-weight:650}.tagline[data-astro-cid-lcdefpme]{color:var(--muted);margin:0 0 2rem;font-size:.95rem}form[data-astro-cid-lcdefpme]{gap:.5rem;margin-bottom:1rem;display:flex}input[data-astro-cid-lcdefpme][type=search]{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;flex:1;padding:.7rem .9rem;font-size:1rem}input[data-astro-cid-lcdefpme][type=search]:focus{outline:2px solid var(--accent);outline-offset:-1px}button[data-astro-cid-lcdefpme]{background:var(--accent);color:#fff;cursor:pointer;border:none;border-radius:8px;padding:.7rem 1.1rem;font-size:1rem;font-weight:550}button[data-astro-cid-lcdefpme]:disabled{opacity:.6;cursor:default}.filters[data-astro-cid-lcdefpme]{flex-wrap:wrap;gap:.4rem;margin-bottom:1.75rem;display:flex}.filters[data-astro-cid-lcdefpme] button[data-astro-cid-lcdefpme]{border:1px solid var(--border);color:var(--muted);background:0 0;border-radius:999px;padding:.3rem .75rem;font-size:.82rem;font-weight:500}.filters[data-astro-cid-lcdefpme] button[data-astro-cid-lcdefpme].active{background:var(--accent);border-color:var(--accent);color:#fff}.status[data-astro-cid-lcdefpme]{color:var(--muted);min-height:1.4em;margin-bottom:.5rem;font-size:.9rem}.status[data-astro-cid-lcdefpme].error{color:#dc2626}ul[data-astro-cid-lcdefpme].results{flex-direction:column;gap:.85rem;margin:0;padding:0;list-style:none;display:flex}li[data-astro-cid-lcdefpme].result{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:1rem 1.1rem}.result[data-astro-cid-lcdefpme] a[data-astro-cid-lcdefpme].title{color:var(--fg);font-size:1.02rem;font-weight:600;text-decoration:none}.result[data-astro-cid-lcdefpme] a[data-astro-cid-lcdefpme].title:hover{color:var(--accent)}.snippet[data-astro-cid-lcdefpme]{color:var(--muted);margin:.4rem 0 .55rem;font-size:.92rem;line-height:1.45}.meta[data-astro-cid-lcdefpme]{color:var(--muted);flex-wrap:wrap;gap:.5rem;font-size:.76rem;display:flex}.meta[data-astro-cid-lcdefpme] .pill[data-astro-cid-lcdefpme]{border:1px solid var(--border);text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:.1rem .55rem}
+</style></head><body data-astro-cid-lcdefpme><main data-astro-cid-lcdefpme><h1 data-astro-cid-lcdefpme>TLDR Archive Search</h1><p class="tagline" data-astro-cid-lcdefpme>Semantic search over the AI, Data, DevOps, InfoSec, and Tech newsletters.</p><form id="search-form" data-astro-cid-lcdefpme><input type="search" id="q" name="q" placeholder="e.g. AI adoption failing in enterprises" autocomplete="off" required data-astro-cid-lcdefpme><button type="submit" id="submit-btn" data-astro-cid-lcdefpme>Search</button></form><div class="filters" id="category-filters" data-astro-cid-lcdefpme><button type="button" data-category="" class="active" data-astro-cid-lcdefpme>All</button><button type="button" data-category="ai" data-astro-cid-lcdefpme>ai</button><button type="button" data-category="data" data-astro-cid-lcdefpme>data</button><button type="button" data-category="devops" data-astro-cid-lcdefpme>devops</button><button type="button" data-category="infosec" data-astro-cid-lcdefpme>infosec</button><button type="button" data-category="tech" data-astro-cid-lcdefpme>tech</button></div><p class="status" id="status" role="status" data-astro-cid-lcdefpme></p><ul class="results" id="results" data-astro-cid-lcdefpme></ul></main><script>(function(){const API_URL = "https://tldr-search-api.azurewebsites.net";
+
+      const form = document.getElementById("search-form");
+      const input = document.getElementById("q");
+      const submitBtn = document.getElementById("submit-btn");
+      const statusEl = document.getElementById("status");
+      const resultsEl = document.getElementById("results");
+      const filterButtons = document.querySelectorAll("#category-filters button");
+
+      let activeCategory = "";
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          filterButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeCategory = btn.dataset.category;
+          if (input.value.trim()) runSearch(input.value.trim());
+        });
+      });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = input.value.trim();
+        if (q) runSearch(q);
+      });
+
+      function escapeHtml(str) {
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      async function runSearch(q) {
+        submitBtn.disabled = true;
+        statusEl.className = "status";
+        statusEl.textContent = "Searching…";
+        resultsEl.innerHTML = "";
+
+        const params = new URLSearchParams({ q, limit: "10" });
+        if (activeCategory) params.set("category", activeCategory);
+
+        try {
+          const res = await fetch(`${API_URL}/api/search?${params}`);
+          if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            throw new Error(body.detail || `Search failed (${res.status})`);
+          }
+          const data = await res.json();
+          render(data);
+        } catch (err) {
+          statusEl.className = "status error";
+          statusEl.textContent = err.message || "Something went wrong. Is the API running?";
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      function render(data) {
+        if (data.count === 0) {
+          statusEl.textContent = `No results for "${data.query}".`;
+          return;
+        }
+        statusEl.textContent = `${data.count} result${data.count === 1 ? "" : "s"} for "${data.query}"`;
+
+        resultsEl.innerHTML = data.results
+          .map(
+            (r) => `
+          <li class="result">
+            <a class="title" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">
+              ${escapeHtml(r.title)}
+            </a>
+            <p class="snippet">${escapeHtml(r.snippet)}</p>
+            <div class="meta">
+              <span class="pill">${escapeHtml(r.category)}</span>
+              <span>${escapeHtml(r.date)}</span>
+              <span>${escapeHtml(r.section)}</span>
+              <span>${escapeHtml(r.source_host)}</span>
+              <span>score ${r.score.toFixed(3)}</span>
+            </div>
+          </li>`
+          )
+          .join("");
+      }
+    })();</script></body></html>
